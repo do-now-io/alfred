@@ -66,9 +66,12 @@ await invoke('start_recording', { source: 'mic_only' });
 await invoke('ask_notes', { question: '…', history: [] });
 ```
 
-Domaines v1 dans `src-tauri/src/lib.rs` : enregistrement, transcription, IA
-(+ ingestion), todos, notes (vault), notes-chat, config & secrets, système.
-*(Le code contient encore calendrier, suggestions et appels — **hors v1**.)*
+Domaines dans `src-tauri/src/lib.rs` : enregistrement, dictée, transcription, IA
+(+ ingestion + actions agentiques), todos, notes (vault), notes-chat, partage,
+**e-mails** (spec/24), **calendrier Google** (spec/02), config & secrets, système.
+*(Suggestions et appels Vapi ont été **supprimés** — Phase D, migration 008 ; le
+calendrier a été **rouvert** post-v1, spec/02. Cette ligne décrivait encore l'état
+pré-Phase D avant l'audit 2026-08.)*
 
 ### Événements (backend → frontend) — kebab-case
 
@@ -79,7 +82,12 @@ Domaines v1 dans `src-tauri/src/lib.rs` : enregistrement, transcription, IA
 | `download-progress` | `{ percent, bytes_downloaded, total_bytes }` | ✅ |
 | `ingestion_completed` / état Alfred | voir spec/05, spec/10 | ✅ |
 | `todos-updated` | `{ count }` | ✅ |
-| `suggestion-ready` · `call-*` | voir spec/08–09 | 🕓 |
+| `recording-source-fallback` | `{ requested, effective }` — audio système indispo (spec/03) | ✅ |
+| `clarifications-ready` · `pending-clarifications-changed` | voir spec/17 | ✅ |
+| `context-status-changed` | voir spec/13 | ✅ |
+| `email-sync-progress` · `pending-email-reviews-changed` | voir spec/24 | ✅ |
+| `calendar-synced` | `{ event_count, synced_at }` (spec/02) | ✅ |
+| ~~`suggestion-ready` · `call-*`~~ | spec/08–09 — **code supprimé** (Phase D) | ❌ |
 
 ## Stockage
 
@@ -101,13 +109,22 @@ Migrations SQLite : `src-tauri/migrations/NNN_*.sql`, appliquées au démarrage,
 
 Fichier JSON local (module `keychain`, nom historique). Inventaire v1 :
 
-| Compte | Contenu |
-|---|---|
-| `claude_api_key` | Clé Anthropic (mode « clé perso ») |
-| `alfredia_token` | Token AlfredIA (mode AlfredIA ; obtenu via Stripe + loopback, repo privé `alfred-backend`) |
+| Compte | Contenu | Depuis |
+|---|---|---|
+| `claude_api_key` | Clé Anthropic (mode « clé perso ») | v1 |
+| `alfredia_token` | Token AlfredIA (obtenu via Stripe + loopback, repo privé `alfred-backend`) | v1 |
+| `imap_host` / `imap_port` / `imap_use_ssl` | Serveur IMAP (spec/24) | post-v1 |
+| `imap_username` / **`imap_password`** | Identifiants IMAP — **mot de passe d'application en clair** (spec/24) | post-v1 |
+| `google_access_token` / **`google_refresh_token`** / `google_expires_at` | OAuth Google Calendar (spec/02) | post-v1 |
 
-> **Compromis v1 :** secrets en quasi-clair dans un fichier. OK pour un petit
-> groupe sur leurs machines. Chiffrement natif OS → « Plus tard ».
+> **⚠️ Compromis v1 à re-trancher (audit 2026-08).** Secrets en quasi-clair dans
+> un fichier : « OK pour un petit groupe sur leurs machines » a été décidé quand
+> l'inventaire tenait en **2 clés d'API révocables**. Il en contient aujourd'hui
+> **8 entrées**, dont un **mot de passe de boîte mail** et un **refresh token
+> Google de longue durée** — deux secrets dont la compromission ne se limite pas
+> à Alfred. De plus le `chmod 0600` n'est posé que sous **Unix**
+> (`#[cfg(unix)]`) : sous **Windows**, le fichier n'a aucune protection
+> particulière. Chiffrement natif OS (DPAPI / Keychain) → voir ROADMAP Phase H.
 
 ## Modèle async & état
 
@@ -132,7 +149,10 @@ Types Rust exposés annotés `#[derive(TS)]` → régénérés par `npm run gene
    ├─ 13 Onboarding └─ 14 Feedback
    └─ 15 Backend AlfredIA + Metrics
 
-(Hors v1 : 02 Calendar · 08 Suggestions · 09 Phone Calls · Ingest CLI)
+Post-v1 (construits, greffés sur ce socle) : 02 Calendar · 16b Contexte projet ·
+18 Partage · 21 i18n · 22 Actions agentiques · 23 Liens internes ·
+24 E-mails · 27 Auto-update · 28 Projets unifiés.
+Supprimés : 08 Suggestions · 09 Phone Calls · Ingest CLI (Phase D).
 ```
 
 ## Structure du projet
@@ -143,10 +163,13 @@ alfred/
 ├── src-tauri/src/
 │   ├── lib.rs                # commandes Tauri + builder
 │   ├── state.rs · db/ · keychain.rs (secrets.json)
-│   ├── audio/ · transcription/ · ai/{mod,chat}.rs
-│   ├── todos/ · notes/{mod,vault,frontmatter,graph}.rs
-│   ├── auth/ · calendar/ · suggestions/ · phone_calls/ · ingest.rs   # HORS V1 (à retirer/désactiver)
-│   └── bindings/
+│   ├── audio/{mod,wasapi_loopback}.rs · transcription/
+│   ├── ai/{mod,chat,chat_history,agent_actions,pending_clarifications}.rs
+│   ├── todos/ · notes/{mod,vault,frontmatter,graph,context,project_context,
+│   │                   project_overview,todo_md}.rs
+│   ├── calendar.rs (spec/02) · email.rs (spec/24) · sharing.rs (spec/18)
+│   ├── seed.rs · metrics.rs · subscription.rs · feedback.rs · keychain.rs
+│   └── (auth/ · suggestions/ · phone_calls/ · ingest.rs : SUPPRIMÉS, Phase D)
 ├── src/{screens,components,store,bindings}/
 ├── migrations/ · capabilities/ · tauri.conf.json
 └── (backend Alfred = service séparé, repo privé alfred-backend)
@@ -154,8 +177,16 @@ alfred/
 
 ## Hors v1 / plus tard
 
-- **Calendrier + connexion Google / OAuth** : entièrement retiré (spec/02).
-  Modules `auth` et `calendar` à désactiver/retirer.
-- **Suggestions** (08) et **appels Vapi** (09) : code présent, réactivés post-v1.
+- ~~**Calendrier + connexion Google / OAuth** : entièrement retiré~~ →
+  **ROUVERT et construit** post-v1 (spec/02, Google uniquement). `calendar.rs`
+  existe ; `auth/` a bien disparu (l'OAuth vit dans `calendar.rs`).
+- **Suggestions** (08) et **appels Vapi** (09) : **code supprimé** (Phase D,
+  migration 008) — pas « présent en attente de réactivation ».
 - **Ingest CLI** : supprimé, remplacé par l'ingestion API (spec/05).
-- **Chiffrement natif des secrets** (Keychain macOS / DPAPI Windows).
+- **Chiffrement natif des secrets** (Keychain macOS / DPAPI Windows) — devenu
+  plus urgent depuis que le fichier contient un mot de passe IMAP et un refresh
+  token Google (voir §Secrets, ROADMAP Phase H).
+- **Audio système macOS** (helper ScreenCaptureKit) — jamais écrit (spec/03).
+
+> Cette section décrivait l'état **pré-Phase D / pré-post-v1** ; remise à jour à
+> l'audit 2026-08.

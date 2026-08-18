@@ -32,10 +32,30 @@ pub async fn start_recording(
 ) -> Result<()> {
     // System audio is Windows-only for now (macOS ScreenCaptureKit helper:
     // later). Repli gracieux (spec/03) : jamais d'échec au démarrage à cause
-    // d'une source système indisponible — on retombe silencieusement sur le
-    // micro seul plutôt que de refuser l'enregistrement.
-    #[cfg(not(target_os = "windows"))]
-    let source = "mic_only";
+    // d'une source système indisponible — on retombe sur le micro seul plutôt
+    // que de refuser l'enregistrement.
+    //
+    // Mais ce repli n'est PLUS silencieux (audit 2026-08) : le défaut produit
+    // est `mixed`, donc un Mac en visio ne captait jamais l'interlocuteur sans
+    // qu'aucun signal ne l'indique — le compte-rendu sortait structurellement
+    // à moitié faux. On émet `recording-source-fallback` pour que l'UI le dise
+    // (toast, `App.tsx`). Les Réglages désactivent déjà ces sources sur macOS
+    // (`supports_system_audio`) : cet event couvre les chemins qui passent une
+    // source explicite (config héritée d'une install Windows, appel direct).
+    //
+    // `cfg!` (et non `#[cfg]`) : les deux branches sont compilées et
+    // type-checkées sur toutes les plateformes — un `#[cfg(not(windows))]` ici
+    // ne serait jamais vérifié par un `cargo check` lancé sous Windows, qui est
+    // la machine de dev principale.
+    let source = if cfg!(target_os = "windows") || source == "mic_only" {
+        source
+    } else {
+        let _ = app_handle.emit(
+            "recording-source-fallback",
+            serde_json::json!({ "requested": source, "effective": "mic_only" }),
+        );
+        "mic_only"
+    };
 
     // Reset stop & pause flags
     stop_flag.store(false, Ordering::SeqCst);

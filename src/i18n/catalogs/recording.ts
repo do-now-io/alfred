@@ -1,6 +1,10 @@
 // Enregistrement : guide (spec/03), revue de prise, barre compacte, dictée (spec/07b).
 export default {
   fr: {
+    // Repli de source quand l'audio système n'est pas dispo (spec/03) —
+    // le repli reste gracieux, mais plus silencieux (audit 2026-08).
+    systemAudioFallback:
+      "Audio système indisponible sur cette plateforme — j'enregistre le microphone seul.",
     guide: {
       captureTipsTitle: "Conseils de captation",
       editTips: "Modifier",
@@ -96,6 +100,8 @@ export default {
     },
   },
   en: {
+    systemAudioFallback:
+      "System audio isn't available on this platform — I'm recording the microphone only.",
     guide: {
       captureTipsTitle: "Capture tips",
       editTips: "Edit",

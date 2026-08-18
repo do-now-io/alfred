@@ -1,8 +1,10 @@
 # spec/12 — Permissions & Entitlements (cross-platform)
 
-> **Statut :** 🚧 construit — Windows + macOS ; micro + **capture audio système** ;
-> apple-events/calendrier retirés ; signature macOS + Windows faites ;
-> **notarisation macOS bloquée** (en pause).
+> **Statut :** 🚧 Windows + macOS ; micro ✅ ; **capture audio système = Windows
+> uniquement** (le helper macOS n'existe pas, spec/03) ; apple-events + usage
+> descriptions Calendar **réellement retirés** (audit 2026-08 : ils étaient encore
+> présents alors que cette spec les donnait pour faits) ; signature macOS +
+> Windows faites ; **notarisation macOS bloquée** (en pause).
 
 ## macOS — `Alfred.entitlements`
 
@@ -11,16 +13,27 @@ Sandbox **désactivé** (distribution directe hors App Store). Entitlements v1 :
 - `com.apple.security.device.audio-input` = `true` (micro)
 - `com.apple.security.network.client` = `true` (HTTP : Claude / proxy AlfredIA / HuggingFace)
 - `com.apple.security.files.user-selected.read-write` = `true` (vault choisi par l'utilisateur)
-- **Retirer** `com.apple.security.automation.apple-events` (était pour Calendar AppleScript — hors v1).
+- ✅ **Retiré** `com.apple.security.automation.apple-events` (était pour Calendar
+  AppleScript — hors v1). **Fait pour de vrai le 2026-08** : il était encore à
+  `true` dans `Alfred.entitlements` alors que cette spec le donnait pour retiré —
+  et spec/02 §0 justifie l'exclusion d'Apple Calendar **par** ce durcissement. Ne
+  pas le remettre sans rouvrir cette décision produit.
 
 ## macOS — `Info.plist` (usage descriptions)
 
 - **Garder** `NSMicrophoneUsageDescription`.
-- **Ajouter** `NSScreenCaptureUsageDescription` — l'audio système via ScreenCaptureKit
-  (spec/03) déclenche la permission « Enregistrement de l'écran » (accordée dans
-  Réglages Système → Confidentialité). App non-sandboxée → pas d'entitlement dédié,
-  la usage description suffit à afficher le prompt. Le **helper Swift** doit aussi la porter.
-- **Retirer** `NSAppleEventsUsageDescription` + `NSCalendarsUsageDescription` (calendrier hors v1).
+- 🕓 **`NSScreenCaptureUsageDescription` : PAS posée, volontairement.** Elle n'a
+  de sens qu'avec le helper ScreenCaptureKit, qui **n'existe pas** (spec/03) :
+  rien dans l'app ne déclenche aujourd'hui la permission « Enregistrement de
+  l'écran », donc la déclarer ne ferait qu'annoncer un accès jamais demandé. **À
+  ajouter EN MÊME TEMPS que le helper**, qui doit aussi la porter. App
+  non-sandboxée → pas d'entitlement dédié, la usage description suffira à
+  afficher le prompt.
+- ✅ **Retirées** `NSAppleEventsUsageDescription` + `NSCalendarsUsageDescription`
+  (calendrier Apple hors scope, spec/02 §0). **Fait pour de vrai le 2026-08** :
+  elles étaient encore là, avec un texte qui parlait d'un « dashboard » retiré
+  depuis — on demandait donc aux testeurs macOS des permissions dont l'app n'a
+  aucun usage.
 
 ## Windows
 
@@ -40,7 +53,7 @@ loopback AlfredIA / Stripe).
 | Permission | Quand | Si refusée |
 |---|---|---|
 | Micro | 1er enregistrement (test à l'onboarding, spec/13) | Enregistrement désactivé + lien vers Réglages Système |
-| Capture d'écran (macOS, audio système) | 1ère source « audio système » | Option désactivée + message |
+| Capture d'écran (macOS, audio système) | *jamais demandée aujourd'hui* — le helper n'existe pas (spec/03) | Sans objet : l'option est **désactivée dans Réglages** sur macOS et un toast annonce le repli micro (audit 2026-08) |
 
 ## Signature & distribution
 

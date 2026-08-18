@@ -242,9 +242,13 @@ type EmailProvider = {
   icon: React.ReactNode;
 };
 
+// Outlook / Microsoft 365 est VOLONTAIREMENT absent (spec/24 §1.1) : Microsoft a
+// retiré les mots de passe d'application IMAP le 30/04/2026, seul OAuth2 marche
+// encore — et OAuth2 est hors scope de spec/24. Le proposer mènerait à une
+// impasse garantie. Un utilisateur Outlook passe par « IMAP générique » en
+// connaissance de cause, ou attend un chantier OAuth dédié.
 const EMAIL_PROVIDERS: EmailProvider[] = [
   { id: "gmail", label: "Gmail", host: "imap.gmail.com", port: 993, useSsl: true, helpUrl: "https://myaccount.google.com/apppasswords", icon: <SiGmail /> },
-  { id: "outlook", label: "Outlook / Microsoft 365", host: "outlook.office365.com", port: 993, useSsl: true, helpUrl: "https://account.live.com/proofs/AppPassword", icon: <MdMail /> },
   { id: "yahoo", label: "Yahoo Mail", host: "imap.mail.yahoo.com", port: 993, useSsl: true, helpUrl: "https://login.yahoo.com/myaccount/security/app-passwords", icon: <MdMail /> },
   { id: "icloud", label: "iCloud Mail", host: "imap.mail.me.com", port: 993, useSsl: true, helpUrl: "https://appleid.apple.com/account/manage", icon: <SiIcloud /> },
   { id: "other", label: "IMAP générique", host: "", port: 993, useSsl: true, helpUrl: null, icon: <MdSettingsEthernet /> },
@@ -310,7 +314,7 @@ function EmailStep() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 8 }}>
         {EMAIL_PROVIDERS.map((p) => (
           <button key={p.id} onClick={() => pickProvider(p)} style={modeBtn(providerId === p.id)}>
             <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>

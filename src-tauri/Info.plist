@@ -2,11 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>NSAppleEventsUsageDescription</key>
-    <string>Alfred lit vos événements Calendar en lecture seule pour les afficher dans le dashboard. Aucune modification n'est effectuée.</string>
-    <key>NSCalendarsUsageDescription</key>
-    <string>Alfred lit vos événements Calendar en lecture seule pour les afficher dans le dashboard. Aucune modification n'est effectuée.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>Alfred enregistre votre voix pour créer des notes et extraire des tâches.</string>
+    <!-- NSAppleEventsUsageDescription / NSCalendarsUsageDescription : RETIRÉES
+         (spec/12) — le calendrier Apple est hors scope (spec/02 §0), Alfred lit
+         Google Calendar par HTTP et ne pilote aucune app macOS.
+
+         NSScreenCaptureUsageDescription : PAS encore ajoutée — elle n'a de sens
+         qu'avec le helper ScreenCaptureKit qui n'existe pas (spec/03, audio
+         système macOS non implémenté). À ajouter EN MÊME TEMPS que le helper,
+         qui doit la porter aussi ; la déclarer avant ne fait qu'annoncer une
+         permission que rien ne demande. -->
 </dict>
 </plist>

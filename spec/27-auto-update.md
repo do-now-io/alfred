@@ -1,7 +1,9 @@
 # spec/27 — Mise à jour automatique de l'app
 
-> **Statut :** 📝 spec écrite (décisions prises, dont fréquence de check =
-> démarrage uniquement), rien de codé. Post-v1. Étend le packaging
+> **Statut :** ✅ **construit** (post-v1 ; l'index `spec/README.md` tranche —
+> cet en-tête disait « rien de codé » avant l'audit 2026-08). Clé de signature
+> updater générée, `pubkey` dans `tauri.conf.json`, `latest.json` produit par la
+> CI, bandeau + entrée Réglages en place. Étend le packaging
 > (spec/12) — s'appuie sur le pipeline de release existant (`.github/workflows/
 > desktop-build.yml`, tags `v*`), sans nouvelle infra.
 

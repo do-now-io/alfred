@@ -54,9 +54,23 @@ explicitement remis à `false` dans `finishOnboarding`/`finishOnboardingReplay`
      (✅ fait) → bouton « Commencer l'essai gratuit » → Stripe + loopback
      (backend privé `alfred-backend`) → `alfredia_token` récupéré automatiquement. Accès immédiat pendant
      l'essai ; débit à la fin des 14 jours si non annulé (facturation gérée par le backend privé).
-7. **Micro** — test de permission (`test_microphone` ; déclenche le prompt macOS ;
+7. **Connexion e-mails** (✅ construit, spec/24 §1.1 — **absent de cette spec
+   jusqu'à l'audit 2026-08**, ajouté par le code sans être décrit ici) —
+   sélection du fournisseur (**Gmail / Yahoo / iCloud / IMAP générique** ;
+   **Outlook volontairement absent**, Microsoft a coupé les mots de passe
+   d'application IMAP le 30/04/2026), host/port pré-remplis, lien direct vers la
+   page de génération du mot de passe d'application, puis 2 champs (adresse +
+   mot de passe). Réutilise `connect_imap_account`. **Skippable.**
+
+   > **Question produit ouverte** : c'est l'étape la plus intrusive du parcours,
+   > placée **avant** que l'utilisateur ait vu un seul compte-rendu — donc elle
+   > sera massivement passée, et le guidage n'existe **pas** dans Réglages
+   > (spec/24 §1.1). Soit on la déplace après le premier vrai enregistrement,
+   > soit on porte l'UI guidée dans Réglages. À trancher.
+
+8. **Micro** — test de permission (`test_microphone` ; déclenche le prompt macOS ;
    sur Windows, ouverture WASAPI).
-8. **Contexte** (🚧 pas de carte dédiée dans le wizard — l'annonce équivalente
+9. **Contexte** (🚧 pas de carte dédiée dans le wizard — l'annonce équivalente
    vit dans la carte d'intro de la visite guidée juste après, § Tournée guidée
    étape 1 ; à trancher si les deux doivent coexister) — carte d'annonce : *« Alfred travaille
    bien mieux s'il connaît votre univers (collègues, clients, projets, jargon). On
@@ -64,7 +78,7 @@ explicitement remis à `false` dans `finishOnboarding`/`finishOnboardingReplay`
    ici** : la création du contexte est faite **à la voix dans la visite guidée**
    (§ Tournée guidée, étape 2 — remplace l'ancien interview textuel). Nécessite
    l'accès IA (étape 6). Skippable (contexte vide = comportement spec/16 actuel).
-9. **Terminé**.
+10. **Terminé**.
 
 ## Tournée guidée (post-onboarding) — **crée le contexte à la voix**
 
@@ -139,7 +153,7 @@ revient pas au prochain lancement) ; seul « Revoir la visite guidée » la rela
    utile** en faisant découvrir l'app, étape par étape (spotlights non bloquants),
    pendant que le traitement tourne en arrière-plan :
    1. **Notes** — où retrouver les comptes-rendus (spec/07).
-   2. **Tâches** — `Todo.md` agrégé (sections Prioritaire / En cours / À faire, spec/06).
+   2. **Tâches** — `Todo.md` agrégé (sections À faire / En cours / Fait / Archivé, spec/06).
    3. **Graphe** — les liens entre notes (spec/07c).
    4. **Questions à Alfred** — le chat (poser une question, suggestions, spec/07b).
       **Ne répète plus** comment enregistrer (feedback tests) : un seul rappel
@@ -235,13 +249,16 @@ l'utilisateur **supprime quand il veut**.
   **Ne jamais re-semer** ensuite — si l'utilisateur supprime le contenu, il ne
   revient pas.
 - **Tâches** (`Todo.md`, spec/06) — checklist de démarrage qui **démontre les
-  interactions** (favori = section **Prioritaire** ; statut = sections Prioritaire /
-  En cours / À faire ; `checked` = fait ; `responsable` = assignation). Ex. :
-  - *Prioritaire* : « Faire le tour d'Alfred » (assignée à l'utilisateur).
+  interactions** (statut = sections **À faire / En cours / Fait / Archivé** ;
+  `!priorité` inline ; `checked` ⇔ section `Fait` ; `responsable` = assignation).
+  ⚠️ **La section `Prioritaire` n'existe plus** (retirée par spec/06 — cette spec
+  la citait encore, corrigé à l'audit 2026-08 ; `seed.rs` sème bien dans
+  `À faire`/`En cours`). Ex. :
+  - *À faire* : « Faire le tour d'Alfred » (assignée à l'utilisateur).
   - *En cours* : « Faire un premier enregistrement ».
   - *À faire* : « Vérifier / compléter mon contexte », « Inviter un collègue »
     (assignée à un prénom d'exemple).
-  - une tâche déjà **cochée** pour montrer l'état « fait ».
+  - une tâche déjà **cochée** (donc en `Fait`) pour montrer l'état « fait ».
 - **Notes** (`alfred-intelligence/`, spec/07) — **2 notes de démo** (fausses
   données) avec **frontmatter `project` + `participants`** renseigné, pour que la
   **vue « Projets »** et le **graphe** aient de la matière (liens entre notes /
@@ -330,10 +347,10 @@ de `transcription-complete` :
 
 ## Création des dossiers du vault
 
-À la sélection du vault, scaffolder (commande à ajouter, ou extension de
-`set_vault_path`) : `alfred-raw/`, `alfred-intelligence/`,
-`alfred-intelligence/Todo.md` (avec les sections Prioritaire / En cours / À faire /
-Archivé). Idempotent.
+À la sélection du vault, scaffolder (extension de `set_vault_path` /
+`scaffold_vault`) : `alfred-raw/`, `alfred-intelligence/`,
+`alfred-intelligence/Todo.md` (avec les sections **À faire / En cours / Fait /
+Archivé**, spec/06 — plus de `Prioritaire`). Idempotent.
 
 ## Écran de fin — ✅ fait (2e passe, feedback tests)
 

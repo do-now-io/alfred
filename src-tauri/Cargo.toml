@@ -60,7 +60,9 @@ whisper-rs = { git = "https://github.com/tazz4843/whisper-rs", features = ["meta
 whisper-rs = { git = "https://github.com/tazz4843/whisper-rs", optional = true }
 
 [features]
-# Whisper ships in release builds (spec/04): the `small` model is bundled at
-# build time by scripts/fetch-whisper-model.*, so it works offline on first launch.
+# Whisper ships in release builds (spec/04). The model itself is NOT bundled:
+# `bundle.resources` is empty and the model is downloaded during onboarding
+# (`download_model`), so there is NO offline transcription on first launch.
+# `scripts/fetch-whisper-model.*` are dev conveniences only, not used at packaging.
 default = ["whisper"]
 whisper = ["whisper-rs"]

@@ -753,11 +753,33 @@ export default function Settings() {
   const [languageHint, setLanguageHint] = useState("auto");
   const [recordingSource, setRecordingSource] = useState("mixed");
   const [launchAtLogin, setLaunchAtLogin] = useState(false);
+  // Audio système = Windows uniquement tant que le helper ScreenCaptureKit
+  // n'existe pas (spec/03). On ne propose donc pas des sources qui retombent
+  // silencieusement sur le micro seul — le backend est la seule autorité sur
+  // cette capacité (`supports_system_audio`), pas un sniff d'user-agent.
+  const [systemAudio, setSystemAudio] = useState(true);
 
   useEffect(() => {
     invoke<string | null>("get_config", { key: "language_hint" }).then((v) => v && setLanguageHint(v));
-    invoke<string | null>("get_config", { key: "recording_source" }).then((v) => v && setRecordingSource(v));
     invoke<boolean>("get_launch_at_login").catch(() => false).then((v) => setLaunchAtLogin(v));
+
+    // Source d'enregistrement + capacité système lues ENSEMBLE : une install
+    // macOS dont la config dit `mixed` (le défaut produit, migration 014)
+    // affichait un choix que le backend ignore. On réaligne la config sur ce
+    // qui se passe réellement, plutôt que d'afficher une option grisée comme
+    // sélectionnée.
+    (async () => {
+      const [stored, supported] = await Promise.all([
+        invoke<string | null>("get_config", { key: "recording_source" }).catch(() => null),
+        invoke<boolean>("supports_system_audio").catch(() => true),
+      ]);
+      setSystemAudio(supported);
+      const effective = !supported && (stored === "mixed" || stored === "system_only") ? "mic_only" : stored;
+      if (effective) setRecordingSource(effective);
+      if (effective !== stored && effective) {
+        await invoke("set_config", { key: "recording_source", value: effective }).catch(() => {});
+      }
+    })();
   }, []);
 
   const setConfig = async (key: string, value: string) => {
@@ -794,10 +816,17 @@ export default function Settings() {
             }}
           >
             <option value="mic_only">{t("settings.recordingSection.micOnly")}</option>
-            <option value="system_only">{t("settings.recordingSection.systemOnly")}</option>
-            <option value="mixed">{t("settings.recordingSection.mixed")}</option>
+            <option value="system_only" disabled={!systemAudio}>{t("settings.recordingSection.systemOnly")}</option>
+            <option value="mixed" disabled={!systemAudio}>{t("settings.recordingSection.mixed")}</option>
           </select>
         </SettingRow>
+        {/* Sans cette ligne, un utilisateur macOS choisissait « Micro + système »
+            et n'obtenait que sa propre voix, sans le savoir (audit 2026-08). */}
+        {!systemAudio && (
+          <div style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.5 }}>
+            {t("settings.recordingSection.systemAudioUnavailable")}
+          </div>
+        )}
         <SettingRow label={t("settings.recordingSection.recordingsFolder")}>
           <FolderConfigRow
             configKey="recording_folder"

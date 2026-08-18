@@ -56,7 +56,18 @@ langue (`language_hint`), inchangé.
 
 **Enregistrement** : source audio (`mic_only` / `system_only` / `mixed`) —
 **défaut `mixed`** (✅ fait ; repli auto sur `mic_only` si le système n'est
-pas dispo, cf. spec/03) ; dossier d'enregistrement (défaut **`alfred-raw`**).
+pas dispo, cf. spec/03).
+
+> **✅ Corrigé (audit 2026-08)** : les 3 sources étaient proposées **sans test de
+> plateforme**, alors que l'audio système est Windows-only. Un utilisateur macOS
+> choisissait « Micro + système » et n'obtenait que sa voix, sans le savoir.
+> `system_only`/`mixed` sont désormais **désactivés** quand
+> `supports_system_audio()` est faux, avec une phrase d'explication ; et une
+> config déjà à `mixed` sur une telle plateforme est **réalignée sur `mic_only`**
+> au chargement des Réglages — sinon une option grisée apparaissait comme
+> sélectionnée.
+
+Dossier d'enregistrement (défaut **`alfred-raw`**).
 
 **Notes** : dossier vault (`get/set_vault_path`, `pick_vault_folder`) ; **dossier
 des nouvelles notes** (`new_note_folder`, relatif au vault, défaut `alfred-raw`,

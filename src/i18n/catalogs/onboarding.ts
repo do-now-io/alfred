@@ -52,7 +52,6 @@ export default {
       connected: "Boîte mail connectée",
       help: {
         gmail: "Google bloque IMAP avec votre mot de passe habituel dès que la validation en deux étapes est activée : générez un mot de passe d'application dédié.",
-        outlook: "Microsoft demande un mot de passe d'application dédié pour la connexion IMAP, distinct de votre mot de passe habituel.",
         yahoo: "Yahoo demande un mot de passe d'application dédié pour la connexion IMAP.",
         icloud: "Apple demande un mot de passe spécifique à l'application, généré depuis la page de gestion de votre identifiant Apple.",
       },
@@ -123,7 +122,6 @@ export default {
       connected: "Mailbox connected",
       help: {
         gmail: "Google blocks IMAP with your regular password once 2-Step Verification is on: generate a dedicated app password.",
-        outlook: "Microsoft requires a dedicated app password for IMAP, separate from your regular password.",
         yahoo: "Yahoo requires a dedicated app password for IMAP.",
         icloud: "Apple requires an app-specific password, generated from your Apple ID management page.",
       },

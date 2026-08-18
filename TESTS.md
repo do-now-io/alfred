@@ -11,7 +11,8 @@ l'app buildée (`npm run tauri dev`, ou installeur). Cocher au fur et à mesure.
 - ⚙️ Accès IA configuré (clé perso Claude **ou** abonnement AlfredIA).
 - ⚙️ Un vault choisi (dossier avec `alfred-raw/`, `alfred-intelligence/`).
 - ⚙️ Pour le **partage** : backend AlfredIA déployé (Coolify) avec la migration `0006`.
-- ⚙️ Micro fonctionnel. Pour l'audio système : 🪟 seulement (macOS non implémenté).
+- ⚙️ Micro fonctionnel. Pour l'audio système : 🪟 **Windows seulement** (macOS non implémenté — sur 🍎 les sources « Audio système » / « Micro + système » sont **grisées** dans Réglages et un toast annonce le repli micro, audit 2026-08).
+- ⚙️ Pour tester la **connexion e-mails** : un mot de passe d'application (Gmail / Yahoo / iCloud). **Outlook n'est plus proposé** — Microsoft a coupé les mots de passe d'application IMAP le 30/04/2026.
 - ⚙️ Pour tester **@moi** (Tâches) : profil local (prénom) renseigné dans Réglages → Profil.
 
 ---
@@ -50,7 +51,7 @@ Remove-Item "$vault\Contexte Alfred.md" -Force -ErrorAction SilentlyContinue
 3. Lancer : `./scripts/dev-windows.ps1` (trouve libclang tout seul) — ou `npm run tauri dev`.
 
 **Option B — Installeur** (teste comme un vrai utilisateur) :
-1. `./scripts/build-windows.ps1` (récupère le modèle Whisper + `tauri build`).
+1. `./scripts/build-windows.ps1` (= `tauri build` + résolution de libclang). ⚠️ **Aucun modèle Whisper n'est embarqué** dans l'installeur (`bundle.resources: []`, spec/04) — il se télécharge à l'étape « Modèle de transcription » de l'onboarding. Donc **pas de transcription hors ligne au 1er lancement** : prévoir du réseau pour tester (466 Mo pour `small`).
 2. Installeur généré dans **`src-tauri/target/release/bundle/nsis/*.exe`** (et `…/msi/*.msi`).
 3. Lancer le `.exe` → installer → ouvrir depuis le menu Démarrer.
 4. ⚠️ Build **non signé** → SmartScreen affiche un avertissement : *« Informations complémentaires » → « Exécuter quand même »*.

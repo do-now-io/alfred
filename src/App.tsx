@@ -32,6 +32,7 @@ import { NoteTypeIcon } from "./utils/noteType";
 import NoteContextMenu from "./components/notes/NoteContextMenu";
 import GuidedTour from "./components/tour/GuidedTour";
 import Toast from "./components/Toast";
+import { useToastStore } from "./store/toastStore";
 import FeedbackWidget from "./components/FeedbackWidget";
 import { t as translate, useI18nStore, useT } from "./i18n";
 
@@ -465,6 +466,19 @@ function AppInner() {
       else if (e.payload.status === "stopping" || e.payload.status === "processing") setAlfredState("transcribing");
       // "stopped" (revue) : Alfred n'a rien lancé — il attend la décision.
       else if (e.payload.status === "stopped" || e.payload.status === "error" || e.payload.status === "idle") setAlfredState("idle");
+    }).then(fn => unsubs.push(fn));
+
+    // Repli de source d'enregistrement (spec/03, audit 2026-08) : le backend
+    // retombe sur `mic_only` quand l'audio système n'est pas disponible (macOS
+    // tant que le helper ScreenCaptureKit n'existe pas). Le repli reste
+    // gracieux — on n'échoue jamais un enregistrement — mais il ne doit plus
+    // être SILENCIEUX : sans ce toast, l'utilisateur croyait capter son
+    // interlocuteur en visio et obtenait un compte-rendu à moitié faux.
+    // `translate`/`getState` (pas le `t` du hook) : ce listener n'est enregistré
+    // qu'au montage, il doit lire la langue AU MOMENT du toast, pas celle
+    // capturée au montage (spec/21 — bascule de langue sans redémarrage).
+    listen("recording-source-fallback", () => {
+      useToastStore.getState().show(translate("recording.systemAudioFallback"));
     }).then(fn => unsubs.push(fn));
 
     // Progression réelle de la transcription (spec/04, feedback tests) — affichée

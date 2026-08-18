@@ -1673,6 +1673,24 @@ async fn get_week_events(state: tauri::State<'_, AppState>) -> Result<Vec<calend
 
 // ─── System commands ──────────────────────────────────────────────────────────
 
+/// Plateforme courante (`"windows"` / `"macos"` / `"linux"`) — le front n'a pas
+/// à deviner l'OS depuis l'user-agent de la WebView (spec/00 : c'est le backend
+/// qui possède la connaissance de l'OS). Sert à masquer les sources
+/// d'enregistrement système là où elles ne sont pas implémentées (spec/03/11 :
+/// audio système = Windows uniquement pour l'instant).
+#[tauri::command]
+fn get_platform() -> &'static str {
+    std::env::consts::OS
+}
+
+/// Capacités de capture réellement disponibles sur cette plateforme (spec/03).
+/// `false` sur macOS/Linux tant que le helper ScreenCaptureKit n'existe pas —
+/// c'est le pendant honnête du repli silencieux côté `audio::start_recording`.
+#[tauri::command]
+fn supports_system_audio() -> bool {
+    cfg!(target_os = "windows")
+}
+
 #[cfg(target_os = "macos")]
 #[tauri::command]
 fn get_launch_at_login() -> Result<bool, String> {
@@ -2044,6 +2062,8 @@ pub fn run() {
             get_today_events,
             get_week_events,
             // System
+            get_platform,
+            supports_system_audio,
             get_launch_at_login,
             set_launch_at_login,
         ])

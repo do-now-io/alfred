@@ -106,6 +106,10 @@ export default {
       micOnly: "Microphone uniquement",
       systemOnly: "Audio système uniquement",
       mixed: "Mixte (micro + système)",
+      // Affiché uniquement là où l'audio système n'est pas implémenté
+      // (macOS/Linux, `supports_system_audio`) — spec/03.
+      systemAudioUnavailable:
+        "L'audio système n'est disponible que sur Windows pour l'instant : sur ce Mac, je n'enregistre que le microphone — je ne capterai donc pas votre interlocuteur en visio.",
       recordingsFolder: "Dossier des enregistrements",
       recordingsFolderHelp: "Chemin relatif au vault où l'audio et la transcription sont déposés. Ex.",
     },
@@ -248,6 +252,8 @@ export default {
       micOnly: "Microphone only",
       systemOnly: "System audio only",
       mixed: "Mixed (mic + system)",
+      systemAudioUnavailable:
+        "System audio is Windows-only for now: on this Mac I only record the microphone, so I won't pick up the other side of a call.",
       recordingsFolder: "Recordings folder",
       recordingsFolderHelp: "Path relative to the vault where audio and transcription are stored. E.g.",
     },

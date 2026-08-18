@@ -354,6 +354,16 @@ enregistrements, on **découpe et on transcrit en parallèle** (dans `run_whispe
   `finalize_ingestion(...)`.
 - Réutilise `open_context_note` (spec/16) — pas de nouvelle note.
 
+## Benchmark moteur STT — voir spec/04
+
+Recherche 2026-08 sur des alternatives à whisper-rs (Parakeet/Canary, Voxtral,
+Moonshine, Distil-Whisper) : **on reste sur whisper.cpp**, aucune alternative
+n'offre à la fois un binding Rust mûr, une licence compatible, la perf CPU et
+un équivalent `initial_prompt`/glossaire. Décision + recommandation détaillées
+dans **spec/04** (§ Benchmark alternatives). Actionnable, pas encore codé :
+upgrade modèle → `large-v3-turbo` + ajout VAD natif whisper.cpp (attaque le
+bug d'hallucination sur silence évoqué au §2 sans changer les seuils).
+
 ## Hors v1 / plus tard
 
 - **Onglet « Contexte » dédié** (éditeur convivial par-dessus la note).

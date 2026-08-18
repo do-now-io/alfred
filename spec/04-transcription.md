@@ -145,8 +145,55 @@ Table `transcriptions` (`raw_text`, `segments_json`, `whisper_model`,
 
 (`retranscribe` de l'ancienne spec **non implémentée**.)
 
+## Benchmark alternatives à whisper-rs — 2026-08, décision tranchée
+
+**Décision : on reste sur whisper.cpp/whisper-rs.** Pas de migration de moteur.
+Recommandation actionnable (à valider avant tout code) :
+
+1. **Modèle par défaut → `large-v3-turbo`** (q5_0, ~550–574 Mo) à la place de
+   `small` (466 Mo). Même binding (`whisper-rs`), même mécanique
+   `initial_prompt`/glossaire (§17 §1), même pipeline de chunking parallèle
+   (§17 §5) — swap de modèle pur, aucun changement de code d'inférence. Gain
+   qualité FR le plus net trouvé dans ce benchmark (meilleur WER FR parmi les
+   variantes Whisper testées), coût CPU absorbé par le chunking déjà en place.
+   Risque quasi nul.
+2. **VAD natif whisper.cpp** (`--vad`, modèle `ggml-org/whisper-vad` sur HF) en
+   amont du décodage — ne transcrit que les segments de parole détectés.
+   Attaque directement l'hallucination sur silence (pain point déjà remonté en
+   test), sans changement de moteur, compatible avec le chunking existant.
+
+Candidats évalués et écartés (résumé — recherche complète archivée en dehors du
+spec) :
+- **Parakeet/Canary (NVIDIA NeMo)** : perf CPU la plus intéressante du lot
+  (~7,6× temps réel rapporté) et licence CC-BY-4.0 compatible, mais binding
+  Rust (`parakeet-rs`, Candle) **immature** (petit(s) mainteneur(s), pas encore
+  un fixture crates.io établi) et **pas d'équivalent `initial_prompt`** exposé
+  hors de la stack GPU/NeMo — disqualifiant pour le glossaire noms propres. À
+  reconsidérer dans 6–12 mois si le binding Rust mûrit.
+- **Voxtral (Mistral)** : licence Apache 2.0, biaisage par mots-clés
+  conceptuellement supérieur à `initial_prompt`, mais **explicitement
+  expérimental hors anglais** (doc Mistral) — risqué sur nos réunions FR ;
+  modèle ~3B (8,9 Go) trop lourd pour un desktop CPU ; seul chemin CPU natif
+  (`voxtral.c`) est un projet hobby de quelques semaines, pas industrialisable
+  aujourd'hui.
+- **Moonshine** : **anglais uniquement** officiellement (multilingue en
+  roadmap, pas livré) ; fine-tunes FR communautaires à ~22 % WER, très en
+  dessous du niveau actuel — disqualifié pour notre usage FR/EN.
+- **Distil-Whisper (variantes FR)** : existent et sont maintenues
+  (`bofenghuang/whisper-large-v3-french-distil-*`), mais poids tiers
+  nécessitant conversion GGML manuelle non garantie — `large-v3-turbo`
+  (officiel, GGML prêt à l'emploi) reste le choix à moindre risque pour un
+  gain de vitesse équivalent.
+
+**Critères de décision (par ordre de priorité)** : embarquabilité (binding
+Rust réel, pas de sidecar Python) > licence compatible distribution desktop >
+perf CPU sur 1 h FR/EN > équivalent glossaire/noms propres. Aucune alternative
+ne passe les quatre critères en même temps aujourd'hui — Parakeet est la seule
+avec un chemin plausible vers ça si son binding Rust mûrit.
+
 ## Hors v1 / plus tard
 
-Diarisation (locuteurs), VAD, backend GPU (la progression fine passe **en v1** —
+Diarisation (locuteurs), backend GPU (la progression fine passe **en v1** —
 voir §Progression)
-(CUDA / Vulkan / Metal) réglable.
+(CUDA / Vulkan / Metal) réglable. Migration de moteur STT (Parakeet via Rust,
+à réévaluer 6–12 mois) — voir benchmark ci-dessus.

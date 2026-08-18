@@ -37,10 +37,29 @@ de** `"mic_only"` codé en dur.
 > `014_recording_source_mixed_default.sql` corrige la valeur en base pour les
 > lignes encore à `mic_only`.
 
-**Repli gracieux (✅ fait)** : sur une plateforme où `mixed`/`system_only` n'est
-pas dispo (macOS tant que le helper Swift n'est pas fait), `start_recording`
-retombe **automatiquement sur `mic_only`** côté backend — jamais d'échec au
-démarrage. Le **contexte à la voix** (visite guidée, spec/13) reste en
+**Repli gracieux (✅ fait), et désormais ANNONCÉ (✅ audit 2026-08)** : sur une
+plateforme où `mixed`/`system_only` n'est pas dispo (macOS tant que le helper
+Swift n'est pas fait), `start_recording` retombe **automatiquement sur
+`mic_only`** côté backend — jamais d'échec au démarrage.
+
+> **Bug corrigé — le repli était SILENCIEUX.** Le défaut produit étant `mixed`,
+> un Mac en visio ne captait jamais l'interlocuteur et produisait un compte-rendu
+> structurellement à moitié faux, **sans aucun signal** : ni message, ni toast, et
+> les Réglages proposaient les 3 sources sans test de plateforme. Correctifs :
+> - **`supports_system_audio()`** / **`get_platform()`** (nouvelles commandes) —
+>   le backend est la seule autorité sur l'OS (spec/00), pas un sniff
+>   d'user-agent de la WebView ;
+> - **Réglages (spec/11)** : `system_only`/`mixed` **désactivés** + phrase
+>   d'explication ; une config qui disait déjà `mixed` sur une telle plateforme
+>   est **réalignée sur `mic_only`** (sinon une option grisée s'affichait comme
+>   sélectionnée) ;
+> - **`recording-source-fallback { requested, effective }`** émis quand le repli
+>   s'applique quand même (source explicite, config héritée) → **toast** dans
+>   `App.tsx`.
+>
+> Le repli lui-même est inchangé : on n'échoue toujours jamais un enregistrement.
+> Il est implémenté avec `cfg!(target_os = ...)` et non `#[cfg]`, pour que les
+> deux branches soient type-checkées par un `cargo check` lancé sous Windows. Le **contexte à la voix** (visite guidée, spec/13) reste en
 `mic_only` explicite (une seule voix, pas besoin du système).
 
 ## Capture micro — état réel (cpal)

@@ -119,11 +119,13 @@ The first build is slow (it compiles whisper.cpp). The CPU backend works on any
 machine. To use your GPU instead (CUDA/Vulkan), enable the matching `whisper-rs`
 feature in `src-tauri/Cargo.toml` and install that SDK — not covered here.
 
-**Model** — the `small` model is **bundled into release builds** — it works
-offline from the first launch, no download needed. In dev, if it's not already
-fetched, download it from **Settings → Transcription** (or run
-`./scripts/fetch-whisper-model.ps1` to fetch it into `src-tauri/models/` ahead
-of time). Models are cached in `%APPDATA%\com.alfred.app\models\`.
+**Model** — **no model is bundled** into release builds (`bundle.resources` is
+empty): the model is **downloaded during onboarding**, so the first launch needs
+a network connection (466 MB for `small`). You can also manage models from
+**Settings → Transcription** (download, switch, delete). In dev, run
+`./scripts/fetch-whisper-model.ps1` to drop one into `src-tauri/models/` ahead of
+time — a model found there is treated as installed. Downloaded models are cached
+in `%APPDATA%\com.alfred.app\models\`.
 
 **Packaging (release build)**
 

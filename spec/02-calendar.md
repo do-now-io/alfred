@@ -1,7 +1,8 @@
 # spec/02 — Calendar Integration (Google uniquement)
 
-> **Statut :** 📝 spec réécrite (rouverte), rien de codé. Post-v1, ROADMAP
-> Phase G. **Google Calendar uniquement** — Apple Calendar est explicitement
+> **Statut :** ✅ **construit** (post-v1 ; statut de référence = l'index
+> `spec/README.md`, cet en-tête disait encore « rien de codé » avant l'audit
+> 2026-08). ROADMAP Phase G. **Google Calendar uniquement** — Apple Calendar est explicitement
 > **hors scope** de cette réouverture (voir §0). Contexte **actif** : le
 > calendrier n'est pas qu'un affichage, il nourrit la détection de projet
 > (spec/16b), le brief quotidien (spec/05) et le chat (spec/07b/22).

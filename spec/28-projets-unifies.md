@@ -1,6 +1,8 @@
 # spec/28 — Projets unifiés (vue d'ensemble par projet)
 
-> **Statut :** 📝 spec écrite, rien de codé. Post-v1, ROADMAP Phase G — referme
+> **Statut :** ✅ **construit** (`notes/project_overview.rs`, outil de chat +
+> menu contextuel « Voir l'état du projet » ; l'index `spec/README.md` tranche —
+> cet en-tête disait « rien de codé » avant l'audit 2026-08). Post-v1, ROADMAP Phase G — referme
 > la vision "rassembler autour du projet". Dépend de spec/16b (contexte
 > projet), spec/07 (regroupement/renommage projet), spec/24 (e-mails),
 > spec/02 (calendrier), spec/07b (chat).

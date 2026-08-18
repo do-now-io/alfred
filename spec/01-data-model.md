@@ -1,7 +1,9 @@
 # spec/01 — Data Model
 
-Schéma SQLite courant (migrations `001`→`005` appliquées). Source de vérité pour
-les autres specs.
+Schéma SQLite courant — **migrations `001`→`017` appliquées** (ce document
+disait encore `001`→`005` avant l'audit 2026-08 : il décrivait un schéma vieux de
+12 migrations, dont deux tables supprimées depuis et une recréée). Source de
+vérité pour les autres specs.
 
 Toutes les colonnes `id` sont des UUID v4 (TEXT). Les colonnes `*_at` sont des
 timestamps ISO 8601 en TEXT (ex : `2026-06-09T08:30:00+02:00`). Les `due_date`
@@ -9,14 +11,19 @@ sont des dates `YYYY-MM-DD`.
 
 > ⚠️ Les notes ne vivent **plus** en SQLite (voir spec/07 — vault de fichiers
 > `.md`). La table `notes` reste en base pour la migration legacy uniquement.
-> Les tables `suggestions` et `phone_calls` existent mais sont **hors v1**.
+> Les tables `suggestions` et `phone_calls` ont été **supprimées** (migration
+> `008_drop_hors_v1`), ainsi que **`todos`** (`007_drop_todos` — la source de
+> vérité est `Todo.md`, spec/06). `calendar_events` a été **droppée** puis
+> **recréée** (`016`) quand le calendrier a été rouvert (spec/02).
 
 ---
 
 ## Tables v1
 
-> ⚠️ `calendar_events` est désormais **hors v1** (calendrier retiré) — laissée
-> ci-dessous pour référence, mais plus alimentée.
+> ✅ `calendar_events` est **de nouveau alimentée** : le calendrier a été rouvert
+> post-v1 (spec/02, Google uniquement) et la table **recréée** par la migration
+> `016_calendar_events`. Le schéma ci-dessous est celui d'origine, gardé pour
+> référence historique — se référer à `016` pour l'état réel.
 
 ```sql
 -- calendar_events
@@ -59,7 +66,8 @@ CREATE TABLE transcriptions (
 );
 CREATE INDEX idx_transcriptions_recording ON transcriptions (recording_id);
 
--- todos
+-- todos ⚠️ TABLE SUPPRIMÉE (migration 007_drop_todos) — la source de vérité des
+-- todos est `alfred-intelligence/Todo.md` (spec/06). Schéma gardé pour mémoire.
 CREATE TABLE todos (
     id          TEXT PRIMARY KEY,
     title       TEXT NOT NULL,
@@ -126,9 +134,19 @@ Clés semées par `001_initial.sql` :
 | `weekly_synthesis_last_run` | `` | date `YYYY-MM-DD` du dernier run |
 | `vapi_phone_number_id` | `` | hors v1 |
 
-Clés ajoutées à l'exécution (`INSERT OR REPLACE`) : `notes_vault_path`,
-`todo_file_path` (défaut `wiki/Todo.md`), le dossier d'enregistrement, et le
-prompt d'ingest (hors v1).
+Clés ajoutées à l'exécution (`INSERT OR REPLACE`), non exhaustif — le code est la
+référence : `install_id` (metrics anonymes), `app_language` (spec/21),
+`onboarding_completed` / `tour_completed` / `starter_content_seeded` (spec/13),
+`notes_vault_path`, `todo_file_path` (défaut **`alfred-intelligence/Todo.md`**),
+`recording_folder` (défaut `alfred-raw`), `new_note_folder`, `context_note_path`,
+`transcription_glossary` (spec/17), `whisper_threads`, `capture_tips` (spec/03),
+`profile_name` / `profile_avatar` (spec/11), `daily_brief` /
+`daily_brief_last_run` (spec/05), `email_sync_window_days` /
+`email_search_window_days` (spec/24).
+
+> ⚠️ `weekly_synthesis` / `weekly_synthesis_last_run` / `vapi_phone_number_id`
+> sont semées par `001_initial.sql` mais **plus lues par aucun code** (synthèse
+> hebdo remplacée par le brief quotidien, spec/05 ; Vapi supprimé Phase D).
 
 ---
 
@@ -141,6 +159,18 @@ prompt d'ingest (hors v1).
 | 003 | `003_default_small.sql` | Défaut Whisper → `small` |
 | 004 | `004_add_notes_migrated_at.sql` | `notes.migrated_at` |
 | 005 | `005_drop_apple_calendar.sql` | Supprime les événements `source='apple'` |
+| 006 | `006_chat_history.sql` | `chat_conversations` + `chat_messages` (spec/10) |
+| 007 | `007_drop_todos.sql` | **Drop `todos`** — source de vérité = `Todo.md` (spec/06) |
+| 008 | `008_drop_hors_v1.sql` | **Drop `suggestions`, `phone_calls`, `calendar_events`** (Phase D) |
+| 009 | `009_recording_source_import.sql` | `recordings.source` accepte `'import'` (spec/03) |
+| 010 | `010_recording_purpose.sql` | `recordings.purpose` (`meeting` / `context`, spec/13) |
+| 011 | `011_note_shares.sql` | `note_shares` — suivi local des partages (spec/18) |
+| 012 | `012_recording_status_stopped.sql` | `recordings.status` accepte `'stopped'` (revue, spec/03) |
+| 013 | `013_pending_clarifications.sql` | Vérifications `/resolve` persistées par `recording_id` (spec/17) |
+| 014 | `014_recording_source_mixed_default.sql` | Défaut `recording_source` → `mixed` (spec/03) |
+| 015 | `015_processed_emails.sql` | Dédup e-mails par `Message-ID` (spec/24) |
+| 016 | `016_calendar_events.sql` | **Recrée `calendar_events`** — calendrier rouvert (spec/02) |
+| 017 | `017_pending_email_reviews.sql` | Propositions issues des mails en attente de validation (spec/24 §5) |
 
 **Convention :** fichiers `NNN_description.sql`, appliqués une fois au démarrage
 par `sqlx::migrate!`. **Additives uniquement** — pas de `DROP TABLE`/`DROP COLUMN`.
@@ -154,7 +184,8 @@ Aucune ligne n'est supprimée en dur, sauf :
   record `recordings` reste (voir spec/03).
 - Les événements Apple obsolètes (supprimés une fois par la migration `005`).
 
-Les `todos` `dismissed` restent en base.
+Les todos ne sont plus en base du tout (`007`) : « archiver » = déplacer la ligne
+vers `## Archivé` dans `Todo.md` (spec/06).
 
 ---
 
@@ -170,7 +201,10 @@ Les `todos` `dismissed` restent en base.
 
 ## Hors v1 / plus tard
 
-Tables présentes mais non utilisées en v1 (réactivées avec Suggestions/Appels) :
+> ⚠️ **Ces tables ont été SUPPRIMÉES** (migration `008_drop_hors_v1`) — elles ne
+> sont plus « présentes mais non utilisées ». Schémas conservés ci-dessous
+> uniquement pour mémoire, si Suggestions/Appels sont un jour rouverts.
+
 
 ```sql
 -- suggestions (hors v1 — voir spec/08)

@@ -1,10 +1,13 @@
 # spec/24 — Connexion e-mails (extraction de tâches & contexte)
 
-> **Statut :** 🚧 partiellement construit. Connexion IMAP + extraction
-> batchée **construites** (§1-4 ci-dessous, inchangées). **Extension écrite,
-> rien de codé pour les nouvelles parties** : §5 écran de validation
-> (revient sur "tout automatique sans confirmation") et §6 Q&A sur les mails
-> en chat. Post-v1. Pivot de la vision « projets unifiés » (ROADMAP Phase G).
+> **Statut :** 🚧 majoritairement construit. Connexion IMAP + extraction
+> batchée (§1-4), **§5 écran de validation `/resolve-emails`** et **§6 Q&A sur
+> les mails en chat** (`search_emails`/`read_email`) sont **construits** — cet
+> en-tête les donnait encore pour « rien de codé » avant l'audit 2026-08.
+> **Reste** : §1.1 (UI guidée par fournisseur) n'existe que dans l'**onboarding**,
+> Réglages garde le formulaire IMAP brut ; et `/resolve-emails` n'a pas de
+> surface visible (badge sur l'icône Paramètres uniquement). Post-v1. Pivot de la
+> vision « projets unifiés » (ROADMAP Phase G).
 
 ## Vue d'ensemble
 
@@ -46,6 +49,14 @@ peut pas s'appliquer tel quel à un mail. Voir §3.
 > IMAP générique) n'est pas clair pour l'utilisateur — il ne sait pas où
 > trouver ces informations ni ce qu'est un "mot de passe d'application".
 > **Nouvelle UI en 2 étapes.**
+
+> **État réel (audit 2026-08)** : cette UI est **construite dans l'onboarding**
+> (`Onboarding.tsx`, étape `email`, skippable) et **pas encore dans Réglages**,
+> qui garde le formulaire IMAP brut. Conséquence : les ~10 testeurs déjà
+> installés — qui ne reverront jamais l'onboarding — n'ont aucun guidage. À
+> reprendre. Question produit ouverte au passage : demander un mot de passe
+> d'application **avant** le premier compte-rendu est le pire moment de tout le
+> parcours ; l'onboarding n'est peut-être pas le bon endroit.
 
 **Étape 1 — Choisir le fournisseur** (Réglages → Connexion e-mails) :
 cartes/boutons **Gmail**, **iCloud Mail**, **Yahoo Mail**, **Autre serveur

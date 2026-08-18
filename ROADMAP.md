@@ -211,6 +211,37 @@ projet ? » et obtenir une réponse qui croise toutes ces sources.
 | [x] | **Mise à jour automatique (spec/27 — construit)** : `tauri-plugin-updater` + `tauri-plugin-process` (clé de signature dédiée en secrets CI, `latest.json` généré par la CI sur la release GitHub) + bandeau in-app + entrée manuelle dans Réglages. Check démarrage uniquement (+ bouton manuel). **Reste à faire par un humain** : générer la paire de clés (`npm run tauri signer generate`), poser `TAURI_SIGNING_PRIVATE_KEY`/`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` en secrets CI + la clé publique dans `tauri.conf.json`, et **prévenir manuellement une dernière fois** les ~10 testeurs déjà en 0.2.x (cette version n'a aucun moyen de les notifier elle-même). UX macOS imparfaite tant que la notarisation reste bloquée (Phase E) | UC |
 | [ ] | **Application mobile (spec/26 — écrite) — priorité la plus faible** : périmètre volontairement minimal — **capture audio uniquement** (iOS + Android, Tauri mobile), aucun accès vault/consultation. Appairage par code (`mobile_token`) → upload compressé (Opus/AAC) vers un stockage temporaire backend → le desktop récupère + traite au démarrage (pipeline transcription normal, `source: "mobile"`) → suppression côté serveur. Pas de modèle Whisper sur le téléphone | |
 
+## Phase H — Audit fonctionnel (2026-08) · correctifs P0
+
+**Constat de l'audit :** le produit tient sa promesse sur Windows, mais (a) macOS
+est un citoyen de seconde zone qui ne le dit pas, et (b) la doc n'est plus fiable
+comme source de vérité (6 divergences spec ↔ code sur 30 modules). Ces lignes sont
+les correctifs « arrêter de mentir » — pas de nouvelle feature.
+
+| | Tâche | Qui |
+|---|---|---|
+| [~] | **Outlook retiré du sélecteur de fournisseur e-mail (spec/24 §1.1)** : `Onboarding.tsx` proposait Outlook/Microsoft 365 alors que la spec l'exclut explicitement — Microsoft a retiré les mots de passe d'application IMAP le **30/04/2026** (déjà passé), donc impasse garantie pour l'utilisateur qui le choisit. OAuth2 reste hors scope | UC |
+| [~] | **`Alfred.entitlements` / `Info.plist` réellement nettoyés (spec/12)** : `apple-events` était encore à `true` et `NSAppleEventsUsageDescription`/`NSCalendarsUsageDescription` encore présents (texte parlant d'un « dashboard » retiré) — alors que spec/12 les donnait pour retirés **et** que spec/02 §0 justifie l'exclusion d'Apple Calendar par ce retrait qui n'avait jamais eu lieu. `NSScreenCaptureUsageDescription` reste **non ajouté** tant que le helper ScreenCaptureKit n'existe pas (rien ne déclenche la permission) | UC |
+| [~] | **macOS : audio système indisponible dit à l'utilisateur (spec/03/11)** : `run_capture` renvoie `Err` hors Windows et `audio::start_recording` retombe **silencieusement** sur `mic_only` — or le défaut produit est `mixed`, donc un Mac en visio ne capte jamais l'interlocuteur, sans aucun signal. Réglages proposait même les 3 sources sans test de plateforme. → nouvelle commande `get_platform`, options système désactivées + explication sur macOS, et event `recording-source-fallback` → toast quand le repli s'applique quand même | UC |
+| [~] | **Doc remise en phase avec le code (spec/00,01,02,03,12,13,24,27,28 + README + TESTS.md)** : en-têtes de spec périmés (« rien de codé » sur 3 modules construits), `spec/00` (calendrier « entièrement retiré », arborescence fantôme, inventaire secrets à 2 entrées au lieu de 8), `spec/01` (migrations 001→005 au lieu de 017, table `todos` documentée alors que droppée), `spec/13` (étape e-mails absente, section `Prioritaire` disparue), et surtout **« modèle `small` embarqué »** affirmé par `spec/README`/`Cargo.toml`/`TESTS.md` alors que `bundle.resources: []` → pas de transcription offline au 1er lancement | UC |
+| [~] | **Une seule source de vérité de statut** : le tableau de `spec/README.md` (déjà désigné par `CLAUDE.md` comme l'index de statut) devient la référence ; les en-têtes de spec ne portent plus de statut divergent mais renvoient à l'index. C'est le mécanisme qui a produit le bug Outlook (code livré sans lire la révision de sa propre spec) | UC |
+
+### Suites identifiées par l'audit, non traitées ici (à prioriser)
+
+| | Tâche | Qui |
+|---|---|---|
+| [ ] | **`large-v3-turbo` + VAD natif whisper.cpp** — décision déjà tranchée dans spec/04 (§ Benchmark), swap de modèle pur + VAD en amont du décodage. Meilleur ratio gain/risque du backlog | |
+| [ ] | **Import audio non-WAV (spec/03)** — WAV uniquement aujourd'hui ; le cas réel c'est un `.m4a` de dictaphone ou un export Teams/Zoom. `symphonia` (pur Rust, pas de sidecar ffmpeg) décoderait mp3/m4a/aac/ogg vers le pipeline existant | |
+| [ ] | **Recherche globale plein-texte** — assumée hors v1, mais c'est le manque n°1 pour une app dont la promesse est de *retrouver*. Le substitut actuel (scoring mots-clés, 6 résultats, choisi par Claude) n'est ni déterministe ni inspectable | |
+| [ ] | **UI de connexion e-mails dans Réglages (spec/24 §1.1)** — l'écran guidé par fournisseur ne vit que dans l'onboarding ; Réglages garde le formulaire IMAP brut, donc les ~10 testeurs déjà installés (qui ne reverront jamais l'onboarding) n'ont aucun guidage. Et sortir cette demande de l'onboarding : un mot de passe d'application avant le 1er compte-rendu, c'est le pire moment | |
+| [ ] | **`/resolve-emails` visible (spec/24 §5)** — unique entrée = un badge sur l'icône Paramètres. Une feature qui tourne au démarrage et produit des propositions que personne ne voit ne produit rien. Lui donner un bandeau comme `/resolve` | |
+| [ ] | **Injecter la note de contexte projet dans l'ingestion (spec/16b §6)** — les 6 sections par projet sont écrites consciencieusement mais Claude ne les relit qu'au hasard d'un `search_notes`. Chaînon manquant de toute la vision « rassembler autour du projet » | |
+| [ ] | **Chiffrement natif des secrets (spec/00)** — `secrets.json` contient désormais le **mot de passe IMAP** et le **refresh token Google**, plus seulement une clé API ; `0600` n'est posé que sur Unix, rien sous Windows. Le compromis « OK pour un petit groupe » avait été pris quand il n'y avait que 2 secrets | |
+| [ ] | **Rappels / notifications d'échéance (spec/06)** — l'Agenda affiche les `📅` mais rien n'alerte | |
+| [ ] | **Catalogue i18n `errors.ts` : brancher ou supprimer (spec/21)** — enregistré dans `i18n/index.ts`, aucune clé consommée = code mort | |
+
+---
+
 ---
 
 *Mis à jour au fil de l'eau. Nouveau besoin non couvert par une spec → ajouter la
